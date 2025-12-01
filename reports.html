@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en" x-data="reportsApp" x-init="init()">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Plated Bistro - Transaction Reports</title>
+    <link rel="icon" href="img/plated_favicon.png" type="image/png" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&display=swap"
+      rel="stylesheet"
+    />
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"
+    ></script>
+    <script src="js/alpine-utils.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+        font-family: "DM Serif Display", sans-serif;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        background-color: rgb(43, 43, 43);
+      }
+
+      .navbar {
+        background-color: #fff;
+        padding: 15px 20px;
+        border-bottom: 1px solid #e0e0e0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .navbar-title {
+        font-size: 24px;
+        font-weight: bold;
+        color: #f58c1c;
+      }
+
+      .navbar-links {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        font-family: sans-serif;
+      }
+
+      .navbar-link {
+        color: #333;
+        text-decoration: none;
+        padding: 8px 15px;
+        border-radius: 4px;
+        transition: background-color 0.3s;
+      }
+
+      .navbar-link:hover {
+        background-color: #f0f0f0;
+      }
+
+      .logout-btn {
+        background-color: #dc3545;
+        color: white;
+        border: none;
+        padding: 8px 15px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-family: sans-serif;
+        font-size: 14px;
+      }
+
+      .logout-btn:hover {
+        background-color: #c82333;
+      }
+
+      .main-content {
+        display: flex;
+        justify-content: center;
+        padding: 20px;
+        flex: 1;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 1400px;
+      }
+
+      .dashboard-section {
+        background-color: #fff;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        overflow: hidden;
+      }
+
+      .section-title {
+        padding: 15px;
+        background-color: #f0f0f0;
+        border-bottom: 1px solid #e0e0e0;
+        font-size: 24px;
+        font-weight: bold;
+      }
+
+      .section-content {
+        padding: 20px;
+      }
+
+      .filter-section {
+        display: flex;
+        gap: 15px;
+        align-items: end;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+      }
+
+      .form-group {
+        margin-bottom: 15px;
+      }
+
+      .form-label {
+        display: block;
+        margin-bottom: 5px;
+        font-family: sans-serif;
+        font-size: 14px;
+      }
+
+      .form-input {
+        padding: 10px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        font-family: sans-serif;
+      }
+
+      .btn {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-family: sans-serif;
+        font-size: 14px;
+        height: 38px;
+      }
+
+      .btn-primary {
+        background-color: #f58c1c;
+        color: white;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background-color: #c05700;
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .btn-success {
+        background-color: #28a745;
+        color: white;
+      }
+
+      .btn-success:hover:not(:disabled) {
+        background-color: #218838;
+      }
+
+      .btn-success:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-family: sans-serif;
+      }
+
+      th,
+      td {
+        padding: 12px;
+        text-align: left;
+        border-bottom: 1px solid #e0e0e0;
+      }
+
+      th {
+        background-color: #f8f9fa;
+        font-weight: bold;
+      }
+
+      tr:hover {
+        background-color: #f8f9fa;
+      }
+
+      tfoot tr {
+        background-color: #f0f0f0;
+        font-weight: bold;
+      }
+
+      .no-data {
+        text-align: center;
+        padding: 40px;
+        color: #666;
+        font-style: italic;
+      }
+
+      .loading {
+        text-align: center;
+        padding: 40px;
+        color: #666;
+      }
+
+      .message {
+        padding: 10px;
+        border-radius: 4px;
+        margin-bottom: 15px;
+        font-family: sans-serif;
+      }
+
+      .message.error {
+        background-color: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+    </style>
+  </head>
+
+  <body>
+    <nav class="navbar">
+      <div class="navbar-title">Plated Bistro - Transaction Reports</div>
+      <div class="navbar-links">
+        <span x-text="userInfo"></span>
+        <a href="pos.html" class="navbar-link">POS System</a>
+        <button class="logout-btn" @click="logout()">Logout</button>
+      </div>
+    </nav>
+
+    <div class="main-content">
+      <div class="container">
+        <div class="dashboard-section">
+          <div class="section-title">Transaction History</div>
+          <div class="section-content">
+            <div class="filter-section">
+              <div class="form-group">
+                <label class="form-label" for="date-start">Start Date</label>
+                <input
+                  type="date"
+                  id="date-start"
+                  x-model="filters.startDate"
+                  class="form-input"
+                />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="date-end">End Date</label>
+                <input
+                  type="date"
+                  id="date-end"
+                  x-model="filters.endDate"
+                  class="form-input"
+                />
+              </div>
+              <div class="form-group">
+                <label class="form-label">&nbsp;</label>
+                <button
+                  @click="applyFilters()"
+                  class="btn btn-primary"
+                  :disabled="isLoading"
+                >
+                  <span x-show="!isLoading">Filter</span>
+                  <span x-show="isLoading">Filtering...</span>
+                </button>
+              </div>
+              <div class="form-group">
+                <label class="form-label">&nbsp;</label>
+                <button
+                  @click="generatePDF()"
+                  class="btn btn-success"
+                  :disabled="isLoading || filteredOrders.length === 0"
+                >
+                  Print PDF Report
+                </button>
+              </div>
+            </div>
+
+            <div
+              x-show="errorMessage"
+              x-text="errorMessage"
+              class="message error"
+              x-transition
+            ></div>
+
+            <div x-show="isLoading" class="loading">
+              Loading transactions...
+            </div>
+
+            <template x-if="!isLoading && filteredOrders.length === 0">
+              <div class="no-data">
+                No transactions found for the selected date range.
+              </div>
+            </template>
+
+            <template x-if="!isLoading && filteredOrders.length > 0">
+              <table class="transactions-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Date</th>
+                    <th>Cashier</th>
+                    <th>Items</th>
+                    <th>Total Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="order in filteredOrders" :key="order.id">
+                    <tr>
+                      <td x-text="'#' + order.id"></td>
+                      <td x-text="formatDate(order.date_added)"></td>
+                      <td x-text="getCashierName(order.cashier_id)"></td>
+                      <td x-text="getItemsSummary(order.items)"></td>
+                      <td x-text="formatCurrency(order.total_amount)"></td>
+                    </tr>
+                  </template>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td
+                      colspan="4"
+                      style="text-align: right; font-weight: bold"
+                    >
+                      Total:
+                    </td>
+                    <td
+                      style="font-weight: bold"
+                      x-text="formatCurrency(grandTotal)"
+                    ></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener("alpine:init", () => {
+        Alpine.data("reportsApp", () => ({
+          userInfo: "",
+          allOrders: [],
+          filteredOrders: [],
+          users: [],
+          filters: {
+            startDate: "",
+            endDate: "",
+          },
+          grandTotal: 0,
+          isLoading: false,
+          errorMessage: "",
+
+          init() {
+            window.initStorage();
+            const currentUser = window.getCurrentUser();
+
+            if (!currentUser) {
+              window.location.href = "index.html";
+              return;
+            }
+
+            this.userInfo = `Logged in as: ${currentUser.username} (${currentUser.role})`;
+            this.loadData();
+          },
+
+          async loadData() {
+            this.isLoading = true;
+
+            // Simulate API delay
+            await new Promise((resolve) => setTimeout(resolve, 300));
+
+            this.allOrders = window.getOrders();
+            this.users = window.getUsers();
+            this.applyFilters();
+
+            this.isLoading = false;
+          },
+
+          applyFilters() {
+            let filtered = [...this.allOrders];
+
+            // Filter by date range if provided
+            if (this.filters.startDate && this.filters.endDate) {
+              if (this.filters.startDate > this.filters.endDate) {
+                this.errorMessage = "Start date cannot be later than end date.";
+                return;
+              }
+
+              const startDate = new Date(this.filters.startDate);
+              const endDate = new Date(this.filters.endDate);
+              endDate.setHours(23, 59, 59, 999);
+
+              filtered = filtered.filter((order) => {
+                const orderDate = new Date(order.date_added);
+                return orderDate >= startDate && orderDate <= endDate;
+              });
+            }
+
+            // Sort by date (newest first)
+            filtered.sort(
+              (a, b) => new Date(b.date_added) - new Date(a.date_added)
+            );
+
+            this.filteredOrders = filtered;
+            this.calculateGrandTotal();
+            this.errorMessage = "";
+          },
+
+          calculateGrandTotal() {
+            this.grandTotal = this.filteredOrders.reduce((sum, order) => {
+              return sum + order.total_amount;
+            }, 0);
+          },
+
+          getCashierName(cashierId) {
+            const cashier = this.users.find((u) => u.id === cashierId);
+            return cashier ? cashier.username : "Unknown";
+          },
+
+          getItemsSummary(items) {
+            return items
+              .map((item) => `${item.product_name} (${item.quantity}x)`)
+              .join(", ");
+          },
+
+          async generatePDF() {
+            if (this.filteredOrders.length === 0) {
+              alert("No transactions to export.");
+              return;
+            }
+
+            this.isLoading = true;
+
+            try {
+              // Load jsPDF dynamically
+              if (typeof window.jspdf === "undefined") {
+                await this.loadJSPDF();
+              }
+
+              const { jsPDF } = window.jspdf;
+              const doc = new jsPDF();
+
+              // Title
+              doc.setFontSize(18);
+              doc.text("Transaction Report", 14, 20);
+
+              // Date range
+              doc.setFontSize(10);
+              if (this.filters.startDate && this.filters.endDate) {
+                doc.text(
+                  `Date Range: ${this.filters.startDate} to ${this.filters.endDate}`,
+                  14,
+                  30
+                );
+              } else {
+                doc.text("Date Range: All Transactions", 14, 30);
+              }
+              doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 36);
+
+              // Table data
+              let yPos = 50;
+              const pageHeight = doc.internal.pageSize.height;
+              const margin = 14;
+              const rowHeight = 8;
+
+              // Table header
+              doc.setFontSize(10);
+              doc.setFont(undefined, "bold");
+              doc.text("Order ID", margin, yPos);
+              doc.text("Date", margin + 25, yPos);
+              doc.text("Cashier", margin + 70, yPos);
+              doc.text("Items", margin + 100, yPos);
+              doc.text("Amount", margin + 160, yPos);
+              yPos += rowHeight;
+
+              // Draw line under header
+              doc.setLineWidth(0.5);
+              doc.line(margin, yPos, margin + 190, yPos);
+              yPos += 3;
+
+              // Table rows
+              doc.setFont(undefined, "normal");
+              doc.setFontSize(9);
+
+              this.filteredOrders.forEach((order) => {
+                // Check if we need a new page
+                if (yPos > pageHeight - 30) {
+                  doc.addPage();
+                  yPos = 20;
+                }
+
+                const cashierName = this.getCashierName(order.cashier_id);
+                const itemsSummary = this.getItemsSummary(order.items);
+
+                const orderId = `#${order.id}`;
+                const date = this.formatDate(order.date_added);
+                const amount = this.formatCurrency(order.total_amount);
+
+                // Truncate long text
+                const maxWidth = 50;
+                const truncatedItems = doc.splitTextToSize(
+                  itemsSummary,
+                  maxWidth
+                );
+                const truncatedCashier = doc.splitTextToSize(cashierName, 30);
+
+                doc.text(orderId, margin, yPos);
+                doc.text(date, margin + 25, yPos);
+                doc.text(truncatedCashier, margin + 70, yPos);
+                doc.text(truncatedItems, margin + 100, yPos);
+                doc.text(amount, margin + 160, yPos);
+
+                yPos += Math.max(rowHeight, truncatedItems.length * rowHeight);
+              });
+
+              // Total row
+              yPos += 5;
+              if (yPos > pageHeight - 30) {
+                doc.addPage();
+                yPos = 20;
+              }
+
+              doc.setFont(undefined, "bold");
+              doc.setFontSize(10);
+              doc.text("Total:", margin + 130, yPos);
+              doc.text(
+                this.formatCurrency(this.grandTotal),
+                margin + 160,
+                yPos
+              );
+
+              // Save PDF
+              const fileName =
+                this.filters.startDate && this.filters.endDate
+                  ? `transaction-report-${this.filters.startDate}-to-${this.filters.endDate}.pdf`
+                  : `transaction-report-all.pdf`;
+              doc.save(fileName);
+            } catch (error) {
+              console.error("PDF generation failed:", error);
+              alert("Failed to generate PDF. Please try again.");
+            } finally {
+              this.isLoading = false;
+            }
+          },
+
+          loadJSPDF() {
+            return new Promise((resolve, reject) => {
+              const script = document.createElement("script");
+              script.src =
+                "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+              script.onload = () => resolve();
+              script.onerror = () => reject(new Error("Failed to load jsPDF"));
+              document.head.appendChild(script);
+            });
+          },
+
+          formatDate(dateString) {
+            return window.formatDate(dateString);
+          },
+
+          formatCurrency(amount) {
+            return window.formatCurrency(amount);
+          },
+
+          logout() {
+            window.logout();
+          },
+        }));
+      });
+    </script>
+  </body>
+</html>

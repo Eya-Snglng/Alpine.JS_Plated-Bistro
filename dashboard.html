@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en" x-data="dashboardApp" x-init="init()">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Plated Bistro - Super Admin Dashboard</title>
+    <link rel="icon" href="img/plated_favicon.png" type="image/png" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&display=swap"
+      rel="stylesheet"
+    />
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"
+    ></script>
+    <script src="js/alpine-utils.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+        font-family: "DM Serif Display", sans-serif;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        background-color: rgb(43, 43, 43);
+      }
+
+      .navbar {
+        background-color: #fff;
+        padding: 15px 20px;
+        border-bottom: 1px solid #e0e0e0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .navbar-title {
+        font-size: 24px;
+        font-weight: bold;
+        color: #f58c1c;
+      }
+
+      .navbar-links {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        font-family: sans-serif;
+      }
+
+      .navbar-link {
+        color: #333;
+        text-decoration: none;
+        padding: 8px 15px;
+        border-radius: 4px;
+        transition: background-color 0.3s;
+      }
+
+      .navbar-link:hover {
+        background-color: #f0f0f0;
+      }
+
+      .logout-btn {
+        background-color: #dc3545;
+        color: white;
+        border: none;
+        padding: 8px 15px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-family: sans-serif;
+        font-size: 14px;
+      }
+
+      .logout-btn:hover {
+        background-color: #c82333;
+      }
+
+      .main-content {
+        display: flex;
+        justify-content: center;
+        padding: 20px;
+        flex: 1;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 1400px;
+      }
+
+      .dashboard-section {
+        background-color: #fff;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        overflow: hidden;
+      }
+
+      .section-title {
+        padding: 15px;
+        background-color: #f0f0f0;
+        border-bottom: 1px solid #e0e0e0;
+        font-size: 24px;
+        font-weight: bold;
+      }
+
+      .section-content {
+        padding: 20px;
+      }
+
+      .form-group {
+        margin-bottom: 15px;
+      }
+
+      .form-label {
+        display: block;
+        margin-bottom: 5px;
+        font-family: sans-serif;
+        font-size: 14px;
+      }
+
+      .form-input {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        font-family: sans-serif;
+      }
+
+      .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+      }
+
+      .btn {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-family: sans-serif;
+        font-size: 14px;
+      }
+
+      .btn-primary {
+        background-color: #f58c1c;
+        color: white;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background-color: #c05700;
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .btn-danger {
+        background-color: #dc3545;
+        color: white;
+      }
+
+      .btn-danger:hover {
+        background-color: #c82333;
+      }
+
+      .btn-success {
+        background-color: #28a745;
+        color: white;
+      }
+
+      .btn-success:hover {
+        background-color: #218838;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-family: sans-serif;
+      }
+
+      th,
+      td {
+        padding: 12px;
+        text-align: left;
+        border-bottom: 1px solid #e0e0e0;
+      }
+
+      th {
+        background-color: #f8f9fa;
+        font-weight: bold;
+      }
+
+      tr:hover {
+        background-color: #f8f9fa;
+      }
+
+      .suspend-btn {
+        background-color: #dc3545;
+        color: white;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-family: sans-serif;
+        font-size: 12px;
+      }
+
+      .suspend-btn:hover {
+        background-color: #c82333;
+      }
+
+      .unsuspend-btn {
+        background-color: #28a745;
+        color: white;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-family: sans-serif;
+        font-size: 12px;
+      }
+
+      .unsuspend-btn:hover {
+        background-color: #218838;
+      }
+
+      .status-active {
+        color: green;
+        font-weight: bold;
+      }
+
+      .status-suspended {
+        color: red;
+        font-weight: bold;
+      }
+
+      .message {
+        padding: 10px;
+        border-radius: 4px;
+        margin-bottom: 15px;
+        font-family: sans-serif;
+      }
+
+      .message.success {
+        background-color: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+      }
+
+      .message.error {
+        background-color: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+    </style>
+  </head>
+
+  <body>
+    <nav class="navbar">
+      <div class="navbar-title">Plated Bistro - Super Admin Dashboard</div>
+      <div class="navbar-links">
+        <span x-text="userInfo"></span>
+        <a href="pos.html" class="navbar-link">POS System</a>
+        <a href="reports.html" class="navbar-link">Reports</a>
+        <button class="logout-btn" @click="logout()">Logout</button>
+      </div>
+    </nav>
+
+    <div class="main-content">
+      <div class="container">
+        <!-- Register Admin Section -->
+        <div class="dashboard-section">
+          <div class="section-title">Register Admin Account</div>
+          <div class="section-content">
+            <div
+              x-show="message"
+              x-text="message"
+              :class="'message ' + messageType"
+              x-transition
+            ></div>
+
+            <form @submit.prevent="registerAdmin">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="new-username">Username</label>
+                  <input
+                    type="text"
+                    id="new-username"
+                    x-model="newUser.username"
+                    class="form-input"
+                    required
+                  />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="new-password">Password</label>
+                  <input
+                    type="password"
+                    id="new-password"
+                    x-model="newUser.password"
+                    class="form-input"
+                    required
+                  />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="confirm-password"
+                  >Confirm Password</label
+                >
+                <input
+                  type="password"
+                  id="confirm-password"
+                  x-model="newUser.confirmPassword"
+                  class="form-input"
+                  required
+                />
+              </div>
+              <button
+                type="submit"
+                class="btn btn-primary"
+                :disabled="isLoading"
+              >
+                <span x-show="!isLoading">Register Admin</span>
+                <span x-show="isLoading">Registering...</span>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Users Management Section -->
+        <div class="dashboard-section">
+          <div class="section-title">User Management</div>
+          <div class="section-content">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Username</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Date Added</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="user in users" :key="user.id">
+                  <tr>
+                    <td x-text="user.id"></td>
+                    <td x-text="user.username"></td>
+                    <td x-text="user.role"></td>
+                    <td>
+                      <span
+                        :class="user.is_suspended ? 'status-suspended' : 'status-active'"
+                        x-text="user.is_suspended ? 'Suspended' : 'Active'"
+                      >
+                      </span>
+                    </td>
+                    <td x-text="formatDate(user.date_added)"></td>
+                    <td>
+                      <button
+                        @click="toggleSuspendUser(user.id, !user.is_suspended)"
+                        :class="user.is_suspended ? 'unsuspend-btn' : 'suspend-btn'"
+                        x-text="user.is_suspended ? 'Unsuspend' : 'Suspend'"
+                      ></button>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener("alpine:init", () => {
+        Alpine.data("dashboardApp", () => ({
+          userInfo: "",
+          users: [],
+          newUser: {
+            username: "",
+            password: "",
+            confirmPassword: "",
+          },
+          message: "",
+          messageType: "",
+          isLoading: false,
+
+          init() {
+            window.initStorage();
+            const currentUser = window.getCurrentUser();
+
+            if (!currentUser || currentUser.role !== "superadmin") {
+              window.location.href = "index.html";
+              return;
+            }
+
+            this.userInfo = `Logged in as: ${currentUser.username} (${currentUser.role})`;
+            this.loadUsers();
+          },
+
+          loadUsers() {
+            this.users = window.getAllUsers();
+          },
+
+          async registerAdmin() {
+            this.clearMessage();
+
+            if (
+              !this.newUser.username ||
+              !this.newUser.password ||
+              !this.newUser.confirmPassword
+            ) {
+              this.showMessage("Please fill in all fields.", "error");
+              return;
+            }
+
+            if (this.newUser.password !== this.newUser.confirmPassword) {
+              this.showMessage("Passwords do not match.", "error");
+              return;
+            }
+
+            if (this.newUser.password.length < 6) {
+              this.showMessage(
+                "Password must be at least 6 characters long.",
+                "error"
+              );
+              return;
+            }
+
+            this.isLoading = true;
+
+            // Simulate API delay
+            await new Promise((resolve) => setTimeout(resolve, 500));
+
+            const currentUser = window.getCurrentUser();
+            if (!currentUser || currentUser.role !== "superadmin") {
+              this.showMessage(
+                "Only super administrators can register admin accounts.",
+                "error"
+              );
+              this.isLoading = false;
+              return;
+            }
+
+            const result = window.registerAdmin(
+              this.newUser.username,
+              this.newUser.password,
+              currentUser.id
+            );
+
+            if (result.success) {
+              this.showMessage(
+                "Admin account created successfully!",
+                "success"
+              );
+              this.newUser = {
+                username: "",
+                password: "",
+                confirmPassword: "",
+              };
+              this.loadUsers();
+            } else {
+              this.showMessage(
+                result.message || "Failed to create admin account.",
+                "error"
+              );
+            }
+
+            this.isLoading = false;
+          },
+
+          toggleSuspendUser(userId, suspend) {
+            const result = window.suspendUser(userId, suspend);
+
+            if (result.success) {
+              const status = suspend ? "suspended" : "unsuspended";
+              this.showMessage(
+                `User has been ${status} successfully.`,
+                "success"
+              );
+              this.loadUsers();
+            } else {
+              this.showMessage(
+                result.message || "Failed to update user status.",
+                "error"
+              );
+            }
+          },
+
+          showMessage(text, type) {
+            this.message = text;
+            this.messageType = type;
+
+            setTimeout(() => {
+              this.clearMessage();
+            }, 5000);
+          },
+
+          clearMessage() {
+            this.message = "";
+            this.messageType = "";
+          },
+
+          formatDate(dateString) {
+            return window.formatDate(dateString);
+          },
+
+          logout() {
+            window.logout();
+          },
+        }));
+      });
+    </script>
+  </body>
+</html>
